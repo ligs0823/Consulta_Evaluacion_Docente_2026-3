@@ -56,6 +56,10 @@
   details ul{list-style:none;padding:0 14px 12px;max-height:420px;overflow:auto}
   details li{padding:9px 0;border-top:1px solid var(--linea);font-size:.93rem;overflow-wrap:anywhere}
   .sin{color:var(--suave);font-size:.93rem;padding:10px 0}
+  .confirma{margin-top:26px;padding:18px;border-radius:12px;background:#fffbe0;border:1px solid #f3e27a}
+  .confirma p{font-size:.88rem;color:var(--suave);margin-top:10px}
+  .confirma button{background:var(--navy);color:var(--blanco)}
+  .confirma .ok{color:#22603f;font-weight:700;font-size:1rem;margin-top:0}
   footer{text-align:center;font-size:.8rem;color:var(--suave);padding:18px 16px 26px}
   @media (max-width:520px){.head-in img{height:64px}.head-tx{border-left:0;padding-left:0}.tarjeta{padding:20px}}
 </style>
@@ -124,8 +128,31 @@ function pintar(r){
     </div>
     <p class="escala">* No aplica: indica que ese componente no se aplicó en tu caso este periodo.</p>
     <div class="comentarios"><h4>Comentarios recibidos:</h4>
-      <p class="ayuda">Se muestran tal como fueron escritos, sin editar. Los de los estudiantes son anónimos.</p>${com}</div>`;
+      <p class="ayuda">Se muestran tal como fueron escritos, sin editar. Los de los estudiantes son anónimos.</p>${com}</div>
+    <div class="confirma" id="conf">
+      <button type="button" id="btnConf">Confirmo que revisé mis resultados</button>
+      <p>Al confirmar, se registrarán su cédula, nombre, nota final y la fecha, como evidencia de revisión para Desarrollo Docente.</p>
+    </div>`;
   document.getElementById('resultado').style.display = 'block';
+  document.getElementById('btnConf').addEventListener('click', () => confirmar(r));
+}
+
+const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSefZkwY4d6Xf9v49ekzdKtjKEnaeROcMfOXPQq7q83GeJADfQ/formResponse';
+let cedActual = '';
+async function confirmar(r){
+  const b = document.getElementById('btnConf');
+  b.disabled = true; b.textContent = 'Registrando…';
+  const p = new URLSearchParams({
+    'entry.1580551136': cedActual, 'entry.131599143': r.n,
+    'entry.1962595985': r.f == null ? '' : r.f.toFixed(2), 'entry.373603812': r.c });
+  try {
+    await fetch(FORM, {method:'POST', mode:'no-cors', body:p});
+    const f = new Date().toLocaleString('es-CO', {dateStyle:'long', timeStyle:'short'});
+    document.getElementById('conf').innerHTML = `<p class="ok">✔ Revisión confirmada: ${esc(f)}. ¡Gracias!</p>`;
+  } catch(x){
+    b.disabled = false; b.textContent = 'Confirmo que revisé mis resultados';
+    alert('No se pudo registrar la confirmación. Verifique su conexión e intente de nuevo.');
+  }
 }
 
 document.getElementById('f').addEventListener('submit', async e => {
@@ -137,7 +164,7 @@ document.getElementById('f').addEventListener('submit', async e => {
   btn.disabled = true; btn.textContent = 'Consultando…';
   try {
     const r = await buscar(ced);
-    if(r) pintar(r); else err.style.display = 'block';
+    if(r){ cedActual = ced; pintar(r); } else err.style.display = 'block';
   } catch(x){ err.textContent = 'No fue posible realizar la consulta en este navegador. Intenta con Chrome, Edge o Safari actualizados.'; err.style.display = 'block'; }
   btn.disabled = false; btn.textContent = 'Consultar';
 });
